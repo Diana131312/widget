@@ -1,33 +1,11 @@
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, type Connect, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import {
   prepareBookingIndexHtml,
   stripRuntimeCrossOrigin,
 } from "./src/widgets/booking/indexHtml";
 
-/** Один id на сборку: в index.html и в version.json. По нему клиент видит устаревший кеш. */
-function bookingBuildVersion(): Plugin {
-  const id = new Date().toISOString();
-  return {
-    name: "booking-build-version",
-    apply: "build",
-    transformIndexHtml(html) {
-      return html.replace(
-        "</head>",
-        `    <meta name="bk-build" content="${id}" />\n  </head>`
-      );
-    },
-    generateBundle() {
-      this.emitFile({
-        type: "asset",
-        fileName: "version.json",
-        source: `${JSON.stringify({ id })}\n`,
-      });
-    },
-  };
-}
-
-/** Убирает crossorigin и вставляет проверку сборки до модульного скрипта. */
+/** Убирает crossorigin. Имя скрипта остаётся index-<hash>.js. */
 function bookingIndexHtml(): Plugin {
   return {
     name: "booking-index-html",
@@ -47,8 +25,33 @@ function bookingIndexHtml(): Plugin {
   };
 }
 
+function isIndexDocument(url: string | undefined): boolean {
+  const path = (url ?? "").split("?")[0];
+  if (path.includes("/assets/")) return false;
+  return path === "/" || path.endsWith("/") || path.endsWith("/index.html");
+}
+
+/** index.html не кешируется. Файлы index-<hash>.js браузер может хранить: имя меняется вместе со сборкой. */
+function indexHtmlNoCache(): Plugin {
+  const apply: Connect.NextHandleFunction = (req, res, next) => {
+    if (isIndexDocument(req.url)) {
+      res.setHeader("Cache-Control", "no-cache");
+    }
+    next();
+  };
+  return {
+    name: "index-html-no-cache",
+    configureServer(server) {
+      server.middlewares.use(apply);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(apply);
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), bookingBuildVersion(), bookingIndexHtml()],
+  plugins: [react(), bookingIndexHtml(), indexHtmlNoCache()],
   server: {
     host: "127.0.0.1",
     port: 5173,
@@ -58,6 +61,12 @@ export default defineConfig({
     // Иначе Vite сам вставляет <link rel="modulepreload" crossorigin>,
     // и iPhone снова может не открыть скрипт со второго раза.
     modulePreload: false,
+    rollupOptions: {
+      output: {
+        entryFileNames: "assets/[name]-[hash].js",
+        chunkFileNames: "assets/[name]-[hash].js",
+        assetFileNames: "assets/[name]-[hash][extname]",
+      },
+    },
   },
 });
-

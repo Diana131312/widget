@@ -1,0 +1,32 @@
+---
+description: Agree on the approach with the user before editing code
+alwaysApply: true
+---
+
+# Agree before editing
+
+Before changing code, config, or docs, describe the approach and wait for the user's agreement.
+
+## What to send first
+
+- What is wrong or what the user asked to change.
+- Which files will change.
+- What the new behavior will be.
+- What will stay as it is.
+
+Then stop. Do not edit until the user agrees.
+
+## Allowed without agreement
+
+- Reading code, running searches, and explaining how something works.
+- Answering a question that does not ask for a change.
+
+## Examples
+
+```text
+❌ The page shows a boot error, so the cache check is rewritten in the same turn.
+✅ The boot error comes from the 4 second timer. Proposed change: render first, keep the version check in the background. Wait for agreement.
+
+❌ A rule was requested, and nearby code is cleaned up in the same edit.
+✅ Only the requested rule file is added.
+```

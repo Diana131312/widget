@@ -1,6 +1,6 @@
 {
   "name": "booking-widget",
-  "version": "1.0.4",
+  "version": "2.0.0",
   "private": true,
   "description": "Обособленный виджет бронирования на React",
   "main": "dist/index.js",
