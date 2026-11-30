@@ -74,12 +74,12 @@ describe("BookingWidget", () => {
     window.history.replaceState({}, "", "/");
   });
 
-  it("counts the certificate-only link as step 1 of 2", () => {
+  it("counts the certificate-only link as step 2", () => {
     window.history.replaceState({}, "", "/?cert_only");
     render(<BookingWidget />);
-    expect(screen.getByText("Шаг 1")).toBeInTheDocument();
+    expect(screen.getByText("Шаг 2")).toBeInTheDocument();
     expect(screen.queryByText(/из \d+/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Назад" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Назад" })).toBeInTheDocument();
   });
 
   it("starts on category step without back", () => {

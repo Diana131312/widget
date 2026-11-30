@@ -182,6 +182,30 @@ export function parseCertificateUrl(
   };
 }
 
+/**
+ * Уход с прямой ссылки сертификатов на шаг категорий.
+ * Снимает `cert_only`, чтобы обновление страницы не вернуло только сертификаты.
+ */
+export function leaveCertificateStandalone(): void {
+  if (typeof window === "undefined") return;
+
+  const url = new URL(window.location.href);
+  url.searchParams.delete("cert_only");
+  url.searchParams.delete(`${PREFIX}certonly`);
+  clearCertificateParams(url);
+
+  const next = `${url.pathname}${bareSearch(url.search)}${url.hash}`;
+  const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+  if (next !== current) {
+    window.history.pushState(
+      { ...(window.history.state as object), bkCert: "" },
+      "",
+      next
+    );
+  }
+  lastWrittenNavKey = "";
+}
+
 /** URLSearchParams пишет пустой флаг как `cert_only=`. Голый ключ нужно сохранить. */
 function bareSearch(search: string): string {
   return search.replace(/(^|[?&])([^=&]+)=(?=&|$)/g, "$1$2");

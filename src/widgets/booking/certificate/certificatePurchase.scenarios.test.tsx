@@ -8,7 +8,10 @@ import {
   openCertificatePayment,
   saveCertificatePurchase,
 } from "./certificateApi";
-import { resetCertificateUrlKey } from "./certificateUrl";
+import {
+  isCertificateStandalone,
+  resetCertificateUrlKey,
+} from "./certificateUrl";
 
 const certificates = [
   {
@@ -101,13 +104,13 @@ describe("certificate purchase scenarios", () => {
   it("opens only certificates on the standalone link and keeps that link after refresh", async () => {
     const view = await openCertificateOnly();
 
-    expect(screen.getByText("Шаг 1")).toBeInTheDocument();
+    expect(screen.getByText("Шаг 2")).toBeInTheDocument();
     expect(screen.queryByText(/из \d+/)).not.toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Электронный" })).toHaveAttribute(
       "aria-selected",
       "true"
     );
-    expect(screen.queryByRole("button", { name: "Назад" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Назад" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Коттеджи" })).not.toBeInTheDocument();
     expect(screen.getByText("номинал от 1 000₽ до 99 000₽")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Почта для отправки сертификата/)).not.toBeInTheDocument();
@@ -136,13 +139,28 @@ describe("certificate purchase scenarios", () => {
     resetCertificateUrlKey();
     render(<BookingWidget />);
 
-    expect(await screen.findByText("Шаг 1")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
     expect(screen.queryByText(/из \d+/)).not.toBeInTheDocument();
     expect(screen.getAllByRole("tab", { name: "Электронный" })[0]).toHaveAttribute(
       "aria-selected",
       "true"
     );
     expect(window.location.search).not.toContain("cert_only=");
+  });
+
+  it("returns from the certificate-only link to the widget home step", async () => {
+    const user = userEvent.setup();
+    await openCertificateOnly();
+
+    await user.click(screen.getByRole("button", { name: "Назад" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Коттеджи" })
+    ).toBeInTheDocument();
+    expect(screen.getByText("Шаг 1")).toBeInTheDocument();
+    expect(screen.queryByText("Выбор номинала")).not.toBeInTheDocument();
+    expect(window.location.search).not.toContain("cert_only");
+    expect(isCertificateStandalone()).toBe(false);
   });
 
   it("opens certificates from the home card and returns to a cleared home", async () => {
@@ -174,7 +192,7 @@ describe("certificate purchase scenarios", () => {
     await user.click(screen.getByRole("button", { name: /Добавить 20/ }));
     await user.click(screen.getByRole("button", { name: "Далее" }));
 
-    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 3")).toBeInTheDocument();
     expect(screen.getAllByText("Сертификат")).toHaveLength(2);
     expect(screen.getByText(/2 шт/)).toBeInTheDocument();
     expect(screen.getByText(/1 шт/)).toBeInTheDocument();
@@ -199,7 +217,7 @@ describe("certificate purchase scenarios", () => {
     window.history.replaceState({}, "", `/${search}`);
     render(<BookingWidget />);
 
-    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 3")).toBeInTheDocument();
     expect(screen.getByText(/2 шт/)).toBeInTheDocument();
     expect(screen.getByDisplayValue("ivan@mail.ru")).toBeInTheDocument();
   });
@@ -224,7 +242,7 @@ describe("certificate purchase scenarios", () => {
     );
 
     await user.click(next);
-    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 3")).toBeInTheDocument();
   });
 
   it("keeps an incomplete email on the buyer step", async () => {
@@ -276,7 +294,7 @@ describe("certificate purchase scenarios", () => {
 
     await user.click(screen.getByRole("button", { name: /Добавить 3/ }));
     await user.click(screen.getByRole("button", { name: "Далее" }));
-    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 3")).toBeInTheDocument();
     expect(screen.queryByLabelText(/Почта для отправки сертификата/)).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText("Фамилия покупателя"), "Петров");
@@ -352,7 +370,7 @@ describe("certificate purchase scenarios", () => {
       await screen.findByText("Такого промокода нет или он выключен")
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Промокод не подошёл")).toBeInTheDocument();
-    expect(screen.getByText("Шаг 2")).toBeInTheDocument();
+    expect(screen.getByText("Шаг 3")).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText("Промокод"));
     expect(await screen.findByRole("button", { name: /Оплатить 10\s000/ })).toBeInTheDocument();
@@ -398,7 +416,7 @@ describe("certificate purchase scenarios", () => {
     expect(
       await screen.findByText("Проверьте интернет и попробуйте ещё раз")
     ).toBeInTheDocument();
-    expect(screen.getByText("Шаг 2")).toBeInTheDocument();
+    expect(screen.getByText("Шаг 3")).toBeInTheDocument();
     expect(screen.getByLabelText("Фамилия покупателя")).toBeInTheDocument();
   });
 
@@ -461,7 +479,7 @@ describe("certificate purchase scenarios", () => {
     await openCertificateOnly();
     await user.click(screen.getByRole("button", { name: /Добавить 5/ }));
     await user.click(screen.getByRole("button", { name: "Далее" }));
-    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 3")).toBeInTheDocument();
 
     window.history.back();
     await waitFor(() => {
@@ -471,7 +489,7 @@ describe("certificate purchase scenarios", () => {
     expect(screen.getByText("1")).toBeInTheDocument();
 
     window.history.forward();
-    expect(await screen.findByText("Шаг 2")).toBeInTheDocument();
+    expect(await screen.findByText("Шаг 3")).toBeInTheDocument();
     expect(screen.getByText(/1 шт/)).toBeInTheDocument();
   });
 

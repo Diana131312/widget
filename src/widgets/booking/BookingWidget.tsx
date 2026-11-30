@@ -17,6 +17,7 @@ import { CertificateFlow } from "./certificate/CertificateFlow";
 import {
   EMPTY_CERTIFICATE_URL,
   isCertificateStandalone,
+  leaveCertificateStandalone,
   parseCertificateUrl,
   rememberCertificateUrlKey,
   writeCertificateUrl,
@@ -486,25 +487,15 @@ function BookingWidgetInner() {
         stepId={stepId}
         stepNumber={
           certificatePhase === "pick"
-            ? certificateOnly
-              ? 1
-              : 2
+            ? 2
             : certificatePhase === "buyer"
-              ? certificateOnly
-                ? 2
-                : 3
+              ? 3
               : certificatePhase === "invoice"
-                ? certificateOnly
-                  ? 3
-                  : 4
+                ? 4
                 : undefined
         }
         title={title}
-        canGoBack={
-          certificateOnly
-            ? certificatePhase === "buyer" || certificatePhase === "invoice"
-            : canGoBack || certificatePhase != null
-        }
+        canGoBack={canGoBack || certificatePhase != null}
         onBack={() => {
           if (certificatePhase === "invoice") {
             patchCertificate({ phase: "buyer" });
@@ -515,7 +506,13 @@ function BookingWidgetInner() {
             return;
           }
           if (certificatePhase === "pick") {
-            if (!certificateOnly) setCertificate(EMPTY_CERTIFICATE_URL);
+            if (certificateOnly) {
+              leaveCertificateStandalone();
+              setCertificateOnly(false);
+              setCertificate(EMPTY_CERTIFICATE_URL);
+              return;
+            }
+            setCertificate(EMPTY_CERTIFICATE_URL);
             return;
           }
           setLinkIssue(null);

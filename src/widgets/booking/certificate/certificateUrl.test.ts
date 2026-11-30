@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   isCertificateStandalone,
+  leaveCertificateStandalone,
   parseCertificateUrl,
   resetCertificateUrlKey,
   writeCertificateUrl,
@@ -80,6 +81,21 @@ describe("writeCertificateUrl", () => {
     expect(window.location.search).toContain("cert_only");
     expect(window.location.search).not.toContain("cert_only=");
     expect(isCertificateStandalone()).toBe(true);
+  });
+
+  it("drops the standalone flag when leaving for the widget home step", () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/?cert_only&bk_cert=pick&bk_cformat=electronic"
+    );
+
+    leaveCertificateStandalone();
+
+    expect(window.location.search).not.toContain("cert_only");
+    expect(window.location.search).not.toContain("bk_cert");
+    expect(isCertificateStandalone()).toBe(false);
+    expect(parseCertificateUrl()).toMatchObject({ phase: null });
   });
 
   it("pushes a new entry when the certificate screen changes and keeps booking params", () => {
