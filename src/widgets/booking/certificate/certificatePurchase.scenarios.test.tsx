@@ -281,7 +281,7 @@ describe("certificate purchase scenarios", () => {
     expect(screen.queryByLabelText(/Почта для отправки сертификата/)).not.toBeInTheDocument();
     expect(screen.getByText("номинал 3000₽, 5000₽, 8000₽")).toBeInTheDocument();
     expect(
-      screen.getByText("списание полной суммы номинала")
+      screen.getByText("доступно частичное списание номинала")
     ).toBeInTheDocument();
     expect(document.querySelector(".booking-certificate__art")?.getAttribute("src")).toContain(
       "cert"

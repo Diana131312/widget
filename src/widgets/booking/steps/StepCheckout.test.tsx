@@ -488,11 +488,10 @@ describe("StepCheckout", () => {
     expect(
       dialog.querySelector(".booking-birthday-modal__title")?.tagName
     ).toBe("H2");
+    expect(dialog).toHaveTextContent("Подарок вам вручат на ресепшене");
+    expect(dialog.querySelector(".booking-birthday-modal__text br")).not.toBeNull();
     expect(dialog).toHaveTextContent(
-      "Подарок 🎁 вам вручат на ресепшене, по приезду"
-    );
-    expect(dialog).toHaveTextContent(
-      "(для получения, достаточно подтвердить дату рождения документом)"
+      "(достаточно подтвердить дату рождения документом)"
     );
     await waitFor(() => {
       expect(confetti).toHaveBeenCalled();
