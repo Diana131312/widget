@@ -12,6 +12,9 @@ import { StepCheckout } from "./StepCheckout";
 
 const openBookingPayment = vi.hoisted(() => vi.fn());
 const checkBookingCertificate = vi.hoisted(() => vi.fn());
+const confetti = vi.hoisted(() => vi.fn());
+
+vi.mock("canvas-confetti", () => ({ default: confetti }));
 
 vi.mock("../checkout/bookingPay", async () => {
   const actual = await vi.importActual<typeof import("../checkout/bookingPay")>(
@@ -154,6 +157,7 @@ describe("StepCheckout", () => {
     saveRoomBooking.mockClear();
     openBookingPayment.mockReset();
     checkBookingCertificate.mockReset();
+    confetti.mockReset();
     saveRoomBooking.mockResolvedValue({
       bookingId: "bk-1",
       amount: 3500,
@@ -348,8 +352,14 @@ describe("StepCheckout", () => {
   it("has single required consent with offer link", async () => {
     render(<Harness />);
     expect(screen.queryByText(/конфиденциальности/i)).not.toBeInTheDocument();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-    expect(screen.getByRole("checkbox")).toBeRequired();
+    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.getByRole("checkbox", { name: /Я соглашаюсь/ })).toBeRequired();
+    expect(
+      screen.getByRole("checkbox", { name: /У меня День рождения, хочу подарок!/ })
+    ).not.toBeRequired();
+    expect(
+      screen.getByText("Дарим 7 дней до и после дня рождения")
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Я соглашаюсь с условиями/i)
     ).toBeInTheDocument();
@@ -427,7 +437,7 @@ describe("StepCheckout", () => {
     expect(screen.getByLabelText("Сертификат")).toHaveClass(
       "booking-checkout__input--invalid"
     );
-    await user.click(screen.getAllByRole("button", { name: "проверить" })[1]);
+    await user.click(screen.getAllByRole("button", { name: "применить" })[1]);
 
     expect(
       (await screen.findByText(/спишется/)).textContent?.replace(/\s/g, " ")
@@ -450,5 +460,59 @@ describe("StepCheckout", () => {
     });
     expect(onBooked).not.toHaveBeenCalled();
     vi.unstubAllGlobals();
+  });
+
+  it("puts the birthday gift under the phone and into the order comment", async () => {
+    saveAuthToken({
+      token: "jwt-saved",
+      expiresAt: "2099-01-01T00:00:00Z",
+      phone: "+7 (900) 123-45-67",
+    });
+    const user = userEvent.setup();
+    render(<Harness />);
+
+    await fillForm(user);
+    const phone = screen.getByLabelText("Телефон");
+    const gift = screen.getByRole("checkbox", { name: /хочу подарок/ });
+    const comment = screen.getByLabelText("Комментарий");
+    expect(
+      phone.compareDocumentPosition(gift) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      gift.compareDocumentPosition(comment) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    await user.type(comment, "Окно");
+    await user.click(gift);
+    const dialog = await screen.findByRole("dialog", { name: "Поздравляем🌿" });
+    expect(
+      dialog.querySelector(".booking-birthday-modal__title")?.tagName
+    ).toBe("H2");
+    expect(dialog).toHaveTextContent(
+      "Подарок 🎁 вам вручат на ресепшене, по приезду"
+    );
+    expect(dialog).toHaveTextContent(
+      "(для получения, достаточно подтвердить дату рождения документом)"
+    );
+    await waitFor(() => {
+      expect(confetti).toHaveBeenCalled();
+    });
+    await user.click(screen.getByRole("button", { name: "Закрыть" }));
+    expect(gift).toBeChecked();
+    expect(comment).toHaveValue("Окно");
+
+    const calls = confetti.mock.calls.length;
+    await user.click(gift);
+    expect(gift).not.toBeChecked();
+    expect(confetti).toHaveBeenCalledTimes(calls);
+
+    await user.click(gift);
+    await user.click(screen.getByRole("button", { name: "Закрыть" }));
+    await user.click(screen.getByRole("button", { name: "Забронировать" }));
+    await waitFor(() => {
+      expect(saveRoomBooking).toHaveBeenCalled();
+    });
+    expect(saveRoomBooking.mock.calls[0][0].comment).toBe("Окно\nПодарок на ДР");
+    expect(comment).toHaveValue("Окно");
   });
 });

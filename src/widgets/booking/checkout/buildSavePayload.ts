@@ -2,6 +2,7 @@ import type { WidgetGetResponse, WidgetProduct } from "../../../api";
 import type { BookingCategoryId } from "../types";
 import { computeDurationHours, toApiTime } from "../setup/calculate.utils";
 import { isExtraGuestProduct } from "../setup/isExtraGuestProduct";
+import { withBirthdayGiftComment } from "./birthdayGift";
 import { toApiPhone } from "./phone";
 import type { PaymentMode, VerifyChannel } from "./checkoutDraft";
 
@@ -24,6 +25,7 @@ export type CheckoutContact = {
   lastName: string;
   phone: string;
   comment: string;
+  birthdayGift?: boolean;
   verifyChannel: VerifyChannel;
   promoCode?: string;
 };
@@ -114,7 +116,10 @@ export function buildSaveBodies(
   const phone = toApiPhone(contact.phone);
   const messenger = toApiMessenger(contact.verifyChannel);
   const productList = products.length > 0 ? products : [];
-  const comment = contact.comment.trim();
+  const comment = withBirthdayGiftComment(
+    contact.comment,
+    Boolean(contact.birthdayGift)
+  );
   const checkCode = options?.checkCode;
   const paymentMode: PaymentMode = options?.paymentMode ?? "prepay";
   const promoCode = contact.promoCode?.trim() || "";

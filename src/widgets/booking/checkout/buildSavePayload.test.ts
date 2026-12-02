@@ -117,6 +117,30 @@ describe("buildSaveBodies", () => {
     });
   });
 
+  it("appends the birthday gift line to the order comment", () => {
+    const result = buildSaveBodies(
+      {
+        categoryId: "homes",
+        roomId: "d1",
+        guestCount: 2,
+        productQuantities: {},
+        total: 8000,
+        checkIn: "2026-10-10",
+        checkOut: "2026-10-12",
+        banyaDate: null,
+        banyaTimeFrom: null,
+        banyaTimeTo: null,
+        slotDuration: null,
+      },
+      { ...contact, birthdayGift: true },
+      []
+    );
+    expect(result.kind).toBe("homes");
+    if (result.kind === "homes") {
+      expect(result.body.comment).toBe("Окно\nПодарок на ДР");
+    }
+  });
+
   it("sends messenger null for call channel", () => {
     const result = buildSaveBodies(
       {

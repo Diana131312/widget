@@ -364,7 +364,7 @@ describe("certificate purchase scenarios", () => {
     await user.click(screen.getByRole("button", { name: /Добавить 10/ }));
     await user.click(screen.getByRole("button", { name: "Далее" }));
     await user.type(await screen.findByLabelText("Промокод"), "NOPE");
-    await user.click(screen.getByRole("button", { name: "проверить" }));
+    await user.click(screen.getByRole("button", { name: "применить" }));
 
     expect(
       await screen.findByText("Такого промокода нет или он выключен")
@@ -392,7 +392,7 @@ describe("certificate purchase scenarios", () => {
 
     expect(await screen.findByText(/1 шт/)).toHaveTextContent(/10\s000/);
     await user.type(screen.getByLabelText("Промокод"), "SALE10");
-    await user.click(screen.getByRole("button", { name: "проверить" }));
+    await user.click(screen.getByRole("button", { name: "применить" }));
 
     expect(await screen.findByText("✓ 10%")).toBeInTheDocument();
     expect(screen.getByText("SALE10 10%")).toBeInTheDocument();
@@ -411,7 +411,7 @@ describe("certificate purchase scenarios", () => {
     await user.click(screen.getByRole("button", { name: /Добавить 5/ }));
     await user.click(screen.getByRole("button", { name: "Далее" }));
     await user.type(await screen.findByLabelText("Промокод"), "SALE10");
-    await user.click(screen.getByRole("button", { name: "проверить" }));
+    await user.click(screen.getByRole("button", { name: "применить" }));
 
     expect(
       await screen.findByText("Проверьте интернет и попробуйте ещё раз")

@@ -74,7 +74,7 @@ export const PromoCodeField: React.FC<Props> = ({
             disabled={!promo || checkDisabled || checking}
             onClick={onCheck}
           >
-            {checking ? "…" : "проверить"}
+            {checking ? "…" : "применить"}
           </button>
         )}
       </div>

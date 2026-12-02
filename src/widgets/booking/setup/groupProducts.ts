@@ -18,22 +18,54 @@ export type GroupedCatalog = {
   productsById: Map<string, WidgetProduct>;
 };
 
+function idList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((id): id is string => typeof id === "string");
+}
+
+type BookingPlace =
+  | { kind: "banya"; id: string }
+  | { kind: "homes"; id: string }
+  | { kind: "program"; id: string };
+
+/**
+ * Товар и набор доступны в зале по одним правилам.
+ * Баня: непустой roomIds — только перечисленные; оба списка пустые — все бани;
+ * roomIds пустой, а дома отмечены — в банях нет.
+ * Дом: только если дом есть в dailyRoomIds.
+ * Программа: programIds = null — все программы, иначе только перечисленные.
+ */
+export function fitsBookingPlace(
+  item: {
+    roomIds?: readonly string[] | null;
+    dailyRoomIds?: readonly string[] | null;
+    programIds?: readonly string[] | null;
+  },
+  place: BookingPlace
+): boolean {
+  const roomIds = idList(item.roomIds);
+  const dailyRoomIds = idList(item.dailyRoomIds);
+  if (place.kind === "homes") return dailyRoomIds.includes(place.id);
+  if (place.kind === "program") {
+    if (item.programIds == null) return true;
+    return idList(item.programIds).includes(place.id);
+  }
+  if (roomIds.length > 0) return roomIds.includes(place.id);
+  return dailyRoomIds.length === 0;
+}
+
 function filterProductsForRoom(
   products: WidgetProduct[],
   categoryId: BookingCategoryId,
   roomId: string
 ): WidgetProduct[] {
-  return products.filter((p) => {
-    if (!p.isPublic) return false;
-    if (categoryId === "homes") {
-      const ids = p.dailyRoomIds;
-      if (!Array.isArray(ids)) return true;
-      return ids.includes(roomId);
-    }
-    const ids = p.roomIds;
-    if (!Array.isArray(ids) || ids.length === 0) return true;
-    return ids.includes(roomId);
-  });
+  const place: BookingPlace =
+    categoryId === "homes"
+      ? { kind: "homes", id: roomId }
+      : { kind: "banya", id: roomId };
+  return products.filter(
+    (product) => product.isPublic && fitsBookingPlace(product, place)
+  );
 }
 
 /**

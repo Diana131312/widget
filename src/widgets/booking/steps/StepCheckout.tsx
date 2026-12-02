@@ -39,6 +39,8 @@ import {
   isRuPhoneComplete,
 } from "../checkout/phone";
 import { buildSaveBodies } from "../checkout/buildSavePayload";
+import { BirthdayGiftModal } from "../checkout/BirthdayGiftModal";
+import { fireBirthdayConfetti } from "../checkout/birthdayGift";
 import { ServiceOfferModal } from "../checkout/ServiceOfferModal";
 import type { SetupCalcMeta } from "../setup/calculate.utils";
 import { QuoteBreakdown } from "../setup/QuoteBreakdown";
@@ -168,6 +170,10 @@ export const StepCheckout: React.FC<Props> = ({
       (authProfile ? formatRuPhoneMask(authProfile.phone) : "")
   );
   const [comment, setComment] = useState(initialContact?.comment ?? "");
+  const [birthdayGift, setBirthdayGift] = useState(
+    initialContact?.birthdayGift ?? false
+  );
+  const [giftOpen, setGiftOpen] = useState(false);
   const [verifyChannel, setVerifyChannel] = useState<VerifyChannel>(
     initialContact?.verifyChannel ?? "max"
   );
@@ -185,6 +191,13 @@ export const StepCheckout: React.FC<Props> = ({
   const [attempted, setAttempted] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState(initialContact?.promoCode ?? "");
+
+  const handleBirthdayGiftChange = (checked: boolean) => {
+    setBirthdayGift(checked);
+    if (!checked) return;
+    setGiftOpen(true);
+    fireBirthdayConfetti();
+  };
   const [promoMark, setPromoMark] = useState<CodeMark>(
     initialContact?.promoCode ? "ok" : "idle"
   );
@@ -369,6 +382,7 @@ export const StepCheckout: React.FC<Props> = ({
       lastName: lastName.trim(),
       phone,
       comment,
+      ...(birthdayGift ? { birthdayGift: true } : {}),
       verifyChannel,
       paymentMode,
       ...(payChoice === "invoice"
@@ -468,10 +482,12 @@ export const StepCheckout: React.FC<Props> = ({
           lastName={lastName}
           phoneDisplay={phone}
           comment={comment}
+          birthdayGift={birthdayGift}
           onFirstNameChange={setFirstName}
           onLastNameChange={setLastName}
           onPhoneChange={(raw) => setPhone(formatRuPhoneMask(raw))}
           onCommentChange={setComment}
+          onBirthdayGiftChange={handleBirthdayGiftChange}
           showErrors={attempted}
         />
 
@@ -638,6 +654,7 @@ export const StepCheckout: React.FC<Props> = ({
                 name="booking-certificate"
                 inputMode="numeric"
                 autoComplete="off"
+                placeholder="введите номер"
                 value={certificateNumber}
                 disabled={isBusy || certificateBusy}
                 onChange={(event) => {
@@ -676,7 +693,7 @@ export const StepCheckout: React.FC<Props> = ({
                   disabled={!certificateNumber.trim() || certificateBusy || isBusy}
                   onClick={() => void handleCheckCertificate()}
                 >
-                  {certificateBusy ? "…" : "проверить"}
+                  {certificateBusy ? "…" : "применить"}
                 </button>
               )}
             </div>
@@ -759,6 +776,7 @@ export const StepCheckout: React.FC<Props> = ({
       </div>
 
       <ServiceOfferModal open={offerOpen} onClose={() => setOfferOpen(false)} />
+      <BirthdayGiftModal open={giftOpen} onClose={() => setGiftOpen(false)} />
     </div>
   );
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { WidgetGetResponse } from "../../../api";
-import { groupProductsForRoom } from "./groupProducts";
+import { fitsBookingPlace, groupProductsForRoom } from "./groupProducts";
 
 const config = {
   productGroups: [
@@ -162,5 +162,45 @@ describe("groupProductsForRoom", () => {
     expect(result.groups.flatMap((g) => g.products.map((p) => p.id))).toEqual([
       "h1",
     ]);
+  });
+
+  it("hides a house-only product in a bath when roomIds is empty", () => {
+    const bowl = {
+      roomIds: [],
+      dailyRoomIds: ["d1"],
+    };
+    expect(fitsBookingPlace(bowl, { kind: "banya", id: "r1" })).toBe(false);
+    expect(fitsBookingPlace(bowl, { kind: "homes", id: "d1" })).toBe(true);
+    expect(fitsBookingPlace(bowl, { kind: "homes", id: "d2" })).toBe(false);
+  });
+
+  it("keeps a product in every bath only when both id lists are empty", () => {
+    const shared = { roomIds: [], dailyRoomIds: [] };
+    expect(fitsBookingPlace(shared, { kind: "banya", id: "r1" })).toBe(true);
+    expect(fitsBookingPlace(shared, { kind: "homes", id: "d1" })).toBe(false);
+    expect(
+      fitsBookingPlace({ roomIds: ["r1"], dailyRoomIds: ["d1"] }, {
+        kind: "banya",
+        id: "r1",
+      })
+    ).toBe(true);
+  });
+
+  it("uses programIds only for programs", () => {
+    expect(
+      fitsBookingPlace({ programIds: null, roomIds: [], dailyRoomIds: [] }, {
+        kind: "program",
+        id: "pr1",
+      })
+    ).toBe(true);
+    expect(
+      fitsBookingPlace({ programIds: ["pr1"] }, { kind: "program", id: "pr1" })
+    ).toBe(true);
+    expect(
+      fitsBookingPlace({ programIds: ["pr2"] }, { kind: "program", id: "pr1" })
+    ).toBe(false);
+    expect(
+      fitsBookingPlace({ programIds: [] }, { kind: "program", id: "pr1" })
+    ).toBe(false);
   });
 });

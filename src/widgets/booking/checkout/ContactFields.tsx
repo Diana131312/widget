@@ -6,10 +6,12 @@ type Props = {
   lastName: string;
   phoneDisplay: string;
   comment: string;
+  birthdayGift: boolean;
   onFirstNameChange: (v: string) => void;
   onLastNameChange: (v: string) => void;
   onPhoneChange: (rawInput: string) => void;
   onCommentChange: (v: string) => void;
+  onBirthdayGiftChange: (checked: boolean) => void;
   /** После нажатия кнопки пустые обязательные поля красные. */
   showErrors?: boolean;
 };
@@ -19,10 +21,12 @@ export const ContactFields: React.FC<Props> = ({
   lastName,
   phoneDisplay,
   comment,
+  birthdayGift,
   onFirstNameChange,
   onLastNameChange,
   onPhoneChange,
   onCommentChange,
+  onBirthdayGiftChange,
   showErrors = false,
 }) => {
   const phoneOk = isRuPhoneComplete(phoneDisplay);
@@ -90,6 +94,22 @@ export const ContactFields: React.FC<Props> = ({
           <p className="booking-checkout__hint">Укажите полный номер</p>
         ) : null}
       </div>
+
+      <label className="booking-checkout__birthday">
+        <input
+          type="checkbox"
+          checked={birthdayGift}
+          onChange={(event) => onBirthdayGiftChange(event.target.checked)}
+        />
+        <span className="booking-checkout__birthday-copy">
+          <span className="booking-checkout__birthday-title">
+            У меня День рождения, хочу подарок!
+          </span>
+          <span className="booking-checkout__birthday-note">
+            Дарим 7 дней до и после дня рождения
+          </span>
+        </span>
+      </label>
 
       <div className="booking-checkout__field">
         <label

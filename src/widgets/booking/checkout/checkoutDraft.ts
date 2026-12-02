@@ -10,6 +10,8 @@ export type CheckoutContactDraft = {
   lastName: string;
   phone: string;
   comment: string;
+  /** Гость отметил подарок на день рождения. В комментарий заказа дописывается при сохранении. */
+  birthdayGift?: boolean;
   verifyChannel: VerifyChannel;
   /** Выбран на оформлении; verify создаёт бронь с этим режимом. */
   paymentMode?: PaymentMode;
